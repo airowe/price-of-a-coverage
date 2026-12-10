@@ -246,3 +246,60 @@ full `uv run coverage-price reproduce`. Design: `docs/superpowers/specs/2026-11-
   - Ten tracked games, one league, one season.
 - **Reading the result:** the season numbers usually cannot separate the pair used from the
   best pair on the same floor. How you frame that is your call.
+
+## 10. Containment: what a coverage buys (added 10 December)
+
+The entry used to tell one side of the trade. This is the other side, measured with the
+same windows, error gate and game-resampled ranges, on 1,501 picks. 19 were left out:
+11 with an unusable position at the screen and 8 set behind half court (see below).
+
+Handler's change in distance to the hoop, counted from the frame of the screen
+(negative = closer), and the share who have been in the paint:
+
+| Screener's defender | Picks | +1 s | +2 s | +3 s | In the paint within 3 s |
+|---|---|---|---|---|---|
+| Drop | ~620 | −5.8 | −9.9 [−10.7, −8.9] | −10.3 | 26.8% [22.5, 31.1] |
+| Show | ~580 | −3.5 | −6.2 [−7.1, −5.3] | −6.7 | 13.8% [10.8, 16.9] |
+| Switch | ~209 | −3.7 | −5.5 [−6.8, −4.5] | −5.2 | 8.7% [5.5, 12.9] |
+
+- Paint within 3 s, show minus drop: −13 points [−18, −8], same sign in 10 of 10 games.
+  This is the most robust number: it does not move when picks are compared within bins
+  of where the screen was set.
+- Distance at +2 s, show minus drop: 3.7 ft [2.6, 4.8], 10 of 10 games.
+- By the handler's own defender, within 3 s: 8.2% in the paint going under against 24.2%
+  going over (−16 points [−21, −10], 9 of 10 games). Distance at +2 s: 2.0 ft [0.6, 3.3],
+  8 of 10 games.
+- Without labels, by how deep the screener's defender stands at the screen, handler's
+  progress to +2 s: −2.7 ft above the screen (54 picks), −5.6 ft at 0–3 ft, −8.2 ft at
+  3–6 ft, −10.8 ft beyond 6 ft.
+
+Tables: `containment.csv`, `containment_gaps.csv`, `containment_curves.csv`,
+`containment_by_depth.csv`. Figure 1 has a fourth panel for it.
+
+What the independent review changed, and what to know before quoting it:
+
+- **Progress is counted from the screen, not from 0.6 s before it.** Handlers facing a drop
+  were already closing on the hoop faster before the screen: in the 0.6 s before it they
+  covered 2.7 ft against a drop and 1.6 ft against a show. Counting from before the screen
+  gave a 4.6 ft gap, about 1 ft of which the coverage cannot have caused. That pre-screen
+  difference is still a warning: coverage and the handler's intent are not independent.
+- **Eight picks set behind half court are left out**, here and in the depth tables. The
+  provider records their location rotated onto the offensive side, so the code was
+  measuring them against the wrong hoop. Leaving them out moved the "above the screen"
+  depth group from +1.1 ft to −2.7 ft; nothing else moved by more than 0.2 ft. It also
+  nudged two older numbers: the median drop depth is 5.5 ft (was 5.4), and the
+  above-the-screen group in the space table is +1.09 ft (was +0.92).
+- **Picks that end early leave the sample.** About 13% of both shows and drops are gone
+  by +3 s, mostly because the chance ended. Those picks had penetrated more, so 27% and
+  14% slightly understate both; the gap between them is unchanged when only picks seen
+  at every offset are used.
+- The reviewer also compared within bins of screen location and of the handler's starting
+  distance. The distance gap ranged from 2.4 to 5.5 ft across bins and was 2.5 to 2.8 ft
+  in a regression that also controlled for pre-screen movement. Treat 3.7 ft as the plain
+  description and "about 3 ft" as the conservative reading. Those controls were run by
+  the reviewer in throwaway scripts and are not in the package.
+- "In the paint" means the handler's tracked position is inside the key at a sampled
+  moment (every 0.2 s) after the screen. It is not a touch of the ball.
+- A sentence in the earlier README, that showing "does not keep the handler contained",
+  was wrong and is gone. It read the handler's nearest-defender distance as containment;
+  he was tight against a drop because he had driven into the dropping defender.

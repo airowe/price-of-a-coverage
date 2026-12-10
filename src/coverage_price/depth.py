@@ -11,7 +11,10 @@ import pandas as pd
 from coverage_price.constants import HOOP_XY, MAX_PRED_ERROR_FT
 
 DEPTH_COLUMNS = ["action_id", "depth_ft"]
-SKIP_REASONS = ("null_location", "player_not_tracked", "ineligible")
+SKIP_REASONS = ("null_location", "player_not_tracked", "ineligible", "behind_half_court")
+# How much nearer the screener must be to the un-negated event y before a location is
+# treated as rotated; keeps picks on the centre line, where the two cannot differ.
+_ROTATED_MARGIN_FT = 1.0
 
 
 def x_sign(tracked_x: float, event_x: float) -> int:
@@ -22,6 +25,17 @@ def x_sign(tracked_x: float, event_x: float) -> int:
     Tracking y is the event y negated, which does not affect depth: the hoop is at y = 0.
     """
     return 1 if tracked_x * event_x >= 0 else -1
+
+
+def location_was_rotated(tracked_y: float, event_y: float) -> bool:
+    """True when a pick's location does not follow the usual mapping to tracking.
+
+    Normally tracking y is the event y negated. For a screen set behind half court the
+    provider rotates the location onto the offensive side instead, tracking y then equals
+    the event y, and `x_sign` would choose the wrong hoop. Such picks cannot be oriented
+    from their location and are left out.
+    """
+    return abs(tracked_y - event_y) + _ROTATED_MARGIN_FT < abs(-tracked_y - event_y)
 
 
 def screener_defender_depth(
@@ -50,6 +64,9 @@ def screener_defender_depth(
             skipped["player_not_tracked"] += 1
             continue
         screener, defender = found
+        if location_was_rotated(screener[1], pick.loc_y):
+            skipped["behind_half_court"] += 1
+            continue
         if screener[2] > max_pred_error or defender[2] > max_pred_error:
             skipped["ineligible"] += 1
             continue

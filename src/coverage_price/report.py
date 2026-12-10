@@ -202,10 +202,16 @@ def build_tables(
     sensitivity: pd.DataFrame,
     n_boot: int = 2000,
     n_perm: int = 5000,
+    containment: pd.DataFrame | None = None,
 ) -> dict[str, pd.DataFrame]:
-    """Every table the write-up quotes, keyed by name."""
+    """Every table the write-up quotes, keyed by name.
+
+    With `containment` (from `containment.handler_progress`) the four containment tables
+    are added.
+    """
     controls = space[(space.kind == "control") & space.offset.isin(SENSITIVITY_OFFSETS)]
     depth_by_label, dose = _depth_tables(space, depth, n_boot)
+    tables = {} if containment is None else _containment_tables(containment, depth, n_boot)
     return {
         "curves": _curves(space, n_boot),
         "pick_coverage": _pick_coverage(space, n_boot, n_perm),
@@ -217,6 +223,65 @@ def build_tables(
         "depth_dose_response": dose,
         "prices": prices,
         "sensitivity": sensitivity,
+        **tables,
+    }
+
+
+CONTAINMENT_OFFSETS = (25, 50, 75)  # +1, +2 and +3 s
+CONTAINMENT_CONTRASTS = (("second_cov", "show", "drop"), ("main_cov", "under", "over"))
+
+
+def _as_share(containment: pd.DataFrame) -> pd.DataFrame:
+    """The same rows with paint touches in the value column, so `summarise` and
+    `gap_between` return shares and their game-resampled ranges."""
+    return containment.assign(delta_ft=containment.reached_paint.astype(float))
+
+
+def _containment_tables(
+    containment: pd.DataFrame, depth: pd.DataFrame, n_boot: int
+) -> dict[str, pd.DataFrame]:
+    """What a coverage buys: the handler's progress toward the hoop and paint touches."""
+    headline = containment[containment.offset.isin(CONTAINMENT_OFFSETS)]
+    by_coverage, gaps = [], []
+    for cov_role in ("second_cov", "main_cov"):
+        progress = summarise(headline, [cov_role, "offset"], n_boot=n_boot)
+        paint = summarise(_as_share(headline), [cov_role, "offset"], n_boot=n_boot)
+        paint = paint.rename(
+            columns={"mean_delta_ft": "paint_share", "lo": "paint_lo", "hi": "paint_hi"}
+        )[[cov_role, "offset", "paint_share", "paint_lo", "paint_hi"]]
+        both = progress.merge(paint, on=[cov_role, "offset"]).rename(columns={cov_role: "coverage"})
+        by_coverage.append(both.assign(cov_role=cov_role))
+    for label_col, a, b in CONTAINMENT_CONTRASTS:
+        for offset in CONTAINMENT_OFFSETS:
+            at = headline[headline.offset == offset]
+            for measure, rows in (("hoop_distance_ft", at), ("paint_share", _as_share(at))):
+                gap = _gap(rows, label_col, a, b, n_boot)
+                gap["gap"] = gap.pop("gap_ft")
+                gaps.append({"contrast": f"{a} - {b}", "measure": measure, "offset": offset, **gap})
+    table = pd.concat(by_coverage, ignore_index=True)
+    lead = ["cov_role", "coverage", "offset"]
+    table = table[[*lead, *[c for c in table.columns if c not in lead]]]
+
+    curves = summarise(containment, ["second_cov", "offset"], n_boot=n_boot)
+    curves = curves.rename(columns={"second_cov": "coverage"})
+    curves["seconds"] = curves.offset / FPS
+
+    binned = depth.assign(
+        depth_bin=pd.cut(depth.depth_ft, DEPTH_BINS, labels=list(DEPTH_BIN_LABELS), right=False)
+    )
+    at_two_seconds = containment[containment.offset == CONTAINMENT_OFFSETS[1]]
+    by_depth = summarise(at_two_seconds.merge(binned, on="action_id"), ["depth_bin"], n_boot=n_boot)
+    if not by_depth.empty:
+        by_depth["depth_bin"] = pd.Categorical(
+            by_depth.depth_bin, categories=list(DEPTH_BIN_LABELS), ordered=True
+        )
+        by_depth = by_depth.sort_values("depth_bin").reset_index(drop=True)
+        by_depth["depth_bin"] = by_depth.depth_bin.astype(str)
+    return {
+        "containment": table,
+        "containment_gaps": pd.DataFrame(gaps),
+        "containment_curves": curves,
+        "containment_by_depth": by_depth,
     }
 
 
@@ -226,30 +291,46 @@ _COVERAGE_STYLE = {"show": "#c2410c", "drop": "#1d4ed8", "switch": "#4b5563"}
 _FIGURE_ROLES = ("second", "other_max", "team_mean")
 
 
+def _coverage_lines(ax, rows: pd.DataFrame) -> None:
+    """One line and range per coverage. `rows` has coverage, seconds, mean_delta_ft, lo, hi, n."""
+    for coverage, colour in _COVERAGE_STYLE.items():
+        line = rows[rows.coverage == coverage].sort_values("seconds")
+        if line.empty:
+            continue
+        n = int(line.n.max())
+        ax.plot(line.seconds, line.mean_delta_ft, color=colour, lw=2, label=f"{coverage} (n={n})")
+        if line.lo.notna().any():
+            ax.fill_between(line.seconds, line.lo, line.hi, color=colour, alpha=0.15, lw=0)
+    ax.axhline(0, color="black", lw=0.6)
+    ax.axvline(0, color="black", lw=0.6, ls=":")
+    ax.set_xlabel("Seconds from the screen")
+    ax.spines[["top", "right"]].set_visible(False)
+
+
 def figure_curves(tables: dict[str, pd.DataFrame], path: Path) -> None:
-    """Space created after a ball screen, by how the screener's defender played it."""
+    """What a ball-screen coverage gives up (space created, three panels) and, when the
+    containment tables are present, what it buys (the handler's progress to the hoop)."""
     curves = tables["curves"]
     picks = curves[(curves.kind == "pick") & (curves.cov_role == "second_cov")]
-    fig, axes = plt.subplots(1, len(_FIGURE_ROLES), figsize=(12, 4), sharey=True)
-    for ax, role in zip(axes, _FIGURE_ROLES, strict=True):
-        for coverage, colour in _COVERAGE_STYLE.items():
-            line = picks[(picks.role == role) & (picks.coverage == coverage)].sort_values("seconds")
-            if line.empty:
-                continue
-            n = int(line.n.max())
-            ax.plot(
-                line.seconds, line.mean_delta_ft, color=colour, lw=2, label=f"{coverage} (n={n})"
-            )
-            if line.lo.notna().any():
-                ax.fill_between(line.seconds, line.lo, line.hi, color=colour, alpha=0.15, lw=0)
-        ax.axhline(0, color="black", lw=0.6)
-        ax.axvline(0, color="black", lw=0.6, ls=":")
-        ax.set_title(ROLE_NAMES[role])
-        ax.set_xlabel("Seconds from the screen")
-        ax.spines[["top", "right"]].set_visible(False)
+    containment = tables.get("containment_curves")
+    extra = containment is not None and not containment.empty
+    n_panels = len(_FIGURE_ROLES) + int(extra)
+    fig, axes = plt.subplots(1, n_panels, figsize=(4 * n_panels, 4))
+    for i, (ax, role) in enumerate(zip(axes, _FIGURE_ROLES, strict=False)):
+        _coverage_lines(ax, picks[picks.role == role])
+        ax.set_title(f"Gives up: {ROLE_NAMES[role].lower()}" if extra else ROLE_NAMES[role])
+        if i:
+            ax.sharey(axes[0])
+            ax.tick_params(labelleft=False)
     axes[0].set_ylabel("Change in nearest-defender distance (ft)")
     axes[0].legend(frameon=False, title="Screener's defender")
-    fig.suptitle("Space created by a ball screen, by coverage")
+    title = "Space created by a ball screen, by coverage"
+    if extra:
+        _coverage_lines(axes[-1], containment)
+        axes[-1].set_title("Buys: ball handler kept from the hoop")
+        axes[-1].set_ylabel("Handler's distance to the hoop,\nchange since the screen (ft)")
+        title = "What a ball-screen coverage gives up, and what it buys"
+    fig.suptitle(title)
     fig.tight_layout()
     fig.savefig(path, dpi=160)
     plt.close(fig)

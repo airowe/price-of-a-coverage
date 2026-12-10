@@ -1,6 +1,6 @@
 # The Price of a Coverage
 
-**How much space does each way of guarding a ball screen give up, to whom, and for how long?**
+**How much space does each way of guarding a ball screen give up, and what does it buy?**
 
 An entry for the PySport Analytics Cup 2.0 (basketball), built only on SkillCorner's
 open ACB 2025-26 data.
@@ -10,14 +10,11 @@ open ACB 2025-26 data.
 Every game plan includes a decision about ball screens: drop the big, show, or switch.
 Coaches judge those choices by what they give up, and public numbers usually stop at
 points per possession. Points are the last link in the chain. The first link is space:
-who gets open, by how much, and how quickly the defense gets it back. Tracking data can
-measure that directly, so I did.
+who gets open, by how much, and how quickly the defense gets it back.
 
-I started somewhere else. My first idea was that a defender's closing speed and angle
-would predict makes better than distance alone. Ten games could not show it: on 1,278
-shots, even the supplied defender distance barely predicted makes. That failure pointed
-to the better question. Makes are noisy and rare; space is measured for every player in
-every frame.
+My first idea, that a defender's closing speed would predict makes better than his
+distance, failed: on 1,278 shots even the supplied distance barely predicted makes. Makes
+are noisy and rare; space is measured for every player in every frame.
 
 ## What I did
 
@@ -32,27 +29,32 @@ every frame.
 3. **Honest ranges.** Actions in the same game are not independent, so every range
    comes from resampling whole games, and coverage labels are shuffled only within a
    game. Random moments with no action serve as a control.
-4. **A check that does not use the labels.** SkillCorner derives its coverage labels
+4. **Containment.** How much closer the ball handler gets to the hoop from the moment
+   of the screen, and whether he reaches the paint.
+5. **A check that does not use the labels.** SkillCorner derives its coverage labels
    from the same tracking, so I also measured how far below the screen the screener's
-   defender stands, in feet, and asked whether space created follows that number.
-5. **Price.** Season points per pick by coverage, from SkillCorner's aggregates
+   defender stands, in feet, and asked whether both results follow that number.
+6. **Price.** Season points per pick by coverage, from SkillCorner's aggregates
    (about 22,000 picks that led directly to a shot, assist or foul).
 
 ## What I found
 
-![Space created by a ball screen, by coverage](results/fig1_curves.png)
+![What a ball-screen coverage gives up, and what it buys](results/fig1_curves.png)
 
 One second after the screen, a **show** has opened 0.99 ft of space per offensive player
 (range 0.88 to 1.12); a **drop** has opened 0.31 ft (0.14 to 0.43). The difference,
 0.68 ft per player, has the same sign in all 10 games and survives every setting I
 varied. The screener gains 1.5 ft against a show and 0.3 ft against a drop, and the most
-open teammate gains 2.0 ft against 0.6 ft. Showing does not keep the handler contained either: two
-seconds on, he is back within 0.2 ft of where he started against a show, but 1.2 ft
-tighter against a drop.
+open teammate gains 2.0 ft against 0.6 ft.
 
-The label-free check agrees. Drops sit a median 5.4 ft below the screen and shows 2.4 ft.
-Space created is about 1 ft when that defender is within 3 ft of the screen, half that
-at 3 to 6 ft, and nothing beyond 6 ft.
+The other side of the trade is containment. Within three seconds of the screen the
+handler has reached the paint on 27% of drops and 14% of shows (13 points apart, 8 to 18).
+Two seconds after it he is 9.9 ft closer to the hoop against a drop and 6.2 ft against a
+show: 3.7 ft apart (2.6 to 4.8). Both hold in all 10 games.
+
+The label-free check agrees. Drops sit a median 5.5 ft below the screen and shows
+2.4 ft. With that defender within 3 ft of the screen, about 1 ft of space opens and the
+handler gains 6 ft; beyond 6 ft, no space opens and he gains 11 ft.
 
 ![Space created against season points per pick](results/fig2_space_vs_points.png)
 
@@ -63,23 +65,21 @@ their defender goes under the screen and 0.70 when he goes over.
 ## The other calls
 
 A ball screen also means choosing who runs it. For each of 1,299 direct picks, I priced
-every handler–screener pair the five on the floor could have used. A player counts in a
-role only with at least 30 season picks there, and each price is the pair's season points
-per direct pick, pulled toward the league average. The pair actually used was the
-best-priced pair in 270 picks. On average the best pair was worth 0.115 more points per
+every handler–screener pair the five on the floor could have used. Each price is the
+pair's season points per direct pick, pulled toward the league average; a player needs 30
+season picks in a role to count. On average the best pair was worth 0.115 more points per
 pick (0.104 to 0.125). But in 80% of picks the two cannot be told apart: the gap sits
-inside its own 95% range. In a fourth-quarter pick with a 6-point margin, Robinson handled
-with Stevenson screening, priced at 0.80; Yusta handling with Robinson screening priced at
-0.90, too close to call. Season rates ignore the moment, so this shows how rarely a season
-of picks separates one pair from another, not which pair a coach should have chosen.
+inside its own 95% range. Season rates ignore the moment, so this shows how rarely a
+season of picks separates one pair from another, not which pair a coach should have chosen.
 
 ## What this does not show
 
 - Coverages are chosen, not assigned. Teams show against some handlers and drop against
   others, so these numbers describe what happened, not what switching coverage would do.
 - Space is not points. The scoring link is by coverage across a season, not pick by pick.
-- The screener's own gain against a show is close to how a show is defined. The teammate,
-  team-average and depth results carry the argument.
+- The screener's own gain against a show is close to how a show is defined, and
+  handlers facing a drop were already closing on the hoop faster before the screen. The teammate, team-average and
+  depth results carry the argument.
 - Ten games, one league, one season. Blitz and ice appear too rarely to say anything.
 
 ## Open-source potential
@@ -102,15 +102,13 @@ bash scripts/download_data.sh
 uv run coverage-price reproduce
 ```
 
-This writes every table to `results/tables/`, both figures to `results/`, and a run
-summary to `results/summary.json`, in under a minute. To redraw a typical ball screen
+This writes every table and both figures to `results/` in under a minute. To redraw a typical ball screen
 as moving dots:
 
 ```bash
 uv run coverage-price replay --coverage show --out results/replay_show.gif
 ```
 
-Run the tests with `uv run pytest`.
 
 Data: [SkillCorner Open Data, Basketball](https://github.com/SkillCorner/opendata-basketball).
 Licence: MIT, see `LICENSE.md`.

@@ -96,3 +96,22 @@ def test_noisy_tracking_is_skipped_and_counted():
     )
     table, skipped = screener_defender_depth(_picks(), frames)
     assert table.empty and skipped["ineligible"] == 1
+
+
+def test_a_pick_whose_location_was_rotated_from_the_backcourt_is_skipped():
+    # Tracking y equal to the event y (not its negative) marks a rotated location.
+    off_centre = (SCREENER_XY[0], 6.0)
+    home = (HANDLER_XY, off_centre, *DEFAULT_HOME_XY[2:])
+    away = (DEFAULT_AWAY_XY[0], (off_centre[0] - DROP_FT, 6.0), *DEFAULT_AWAY_XY[2:])
+    frames = to_table([live_frame(FRAME, home_xy=home, away_xy=away)])
+    table, skipped = screener_defender_depth(_picks(loc=off_centre), frames)
+    assert table.empty and skipped["behind_half_court"] == 1
+
+
+def test_an_off_centre_pick_on_the_offensive_side_is_still_measured():
+    off_centre = (SCREENER_XY[0], 6.0)
+    home = (HANDLER_XY, (off_centre[0], -off_centre[1]), *DEFAULT_HOME_XY[2:])
+    away = (DEFAULT_AWAY_XY[0], (off_centre[0] - DROP_FT, -6.0), *DEFAULT_AWAY_XY[2:])
+    frames = to_table([live_frame(FRAME, home_xy=home, away_xy=away)])
+    table, skipped = screener_defender_depth(_picks(loc=off_centre), frames)
+    assert len(table) == 1 and skipped["behind_half_court"] == 0
