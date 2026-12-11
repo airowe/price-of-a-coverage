@@ -1,6 +1,6 @@
 # Video script: The Price of a Coverage
 
-Limit: three minutes, presented and voiced by you. The spoken lines total 430 words: about 2.9 minutes
+Limit: three minutes, presented and voiced by you. The spoken lines total 425 words: about 2.8 minutes
 at a measured 150 words a minute. Time yourself once before recording; if you run past
 2:55, cut the "What it doesn't show" section to its first sentence.
 
@@ -24,8 +24,8 @@ Clips to record or export first:
 
 > Every basketball team has to decide how to guard a ball screen. Drop the big man
 > back, have him show at the ball, or switch. I'm Adam Rowe, and my project asks a
-> simple question about that choice: how much space does each coverage give up, to
-> whom, and for how long?
+> simple question about that choice: how much space does each coverage give up, and
+> what does it buy?
 
 ## 0:20 – 0:45 · Why this problem
 
@@ -50,7 +50,7 @@ Clips to record or export first:
 > Because the coverage labels come from the same tracking, I also measured
 > how far below the screen the big man's defender stands, with no labels at all.
 
-## 1:20 – 2:00 · What I found
+## 1:20 – 2:15 · What I found
 
 **On screen:** Figure 1, then Figure 2.
 
@@ -58,26 +58,25 @@ Clips to record or export first:
 > player. A drop has opened about a third of a foot. That gap shows up in all ten
 > games.
 >
-> Against a show the screener gains a foot and a half and the most open teammate two
-> feet.
+> The other side is containment. Within three seconds the handler reaches the paint on
+> about one in four drops, but one in seven shows. Two seconds after the screen he is
+> ten feet closer to the hoop against a drop, and six against a show.
 >
-> The label-free check agrees. The deeper that defender plays, the less space opens,
-> down to nothing beyond six feet.
+> The label-free check agrees. The deeper that defender plays, the less space opens and
+> the further the handler gets.
 >
 > And space lines up with scoring. Across the full season, screeners score about forty
 > percent more per pick against a show than against a drop.
 
-## 2:00 – 2:30 · The other calls
+## 2:15 – 2:30 · The other calls
 
 **On screen:** the worked-moment replay, then a text card with three pairs and their
 prices only, no ranges: Yusta + Robinson 0.90 (best), Robinson + Stevenson 0.80 (used),
 Yusta + Dubljevic 0.77.
 
-> The offense has a call too: who runs the screen. Here's a typical one: fourth quarter,
-> six-point game. Robinson handles, Stevenson screens, worth about point eight points a
-> pick on season numbers. The best pair on the floor, Yusta handling and Robinson
-> screening, is worth point nine. But that gap sits inside the uncertainty. In four of
-> every five picks, a season of data can't tell the pair they ran from the best one.
+> The offense has a call too: who runs the screen. I priced every handler and screener
+> pair on the floor from season numbers. In four of every five picks, a season of data
+> can't tell the pair they ran from the best one.
 
 ## 2:30 – 2:42 · What it doesn't show
 
@@ -103,17 +102,12 @@ Yusta + Dubljevic 0.77.
 |---|---|
 | "about one foot" / "about a third of a foot" | Team average at +1 s: show +0.99 ft, drop +0.31 ft |
 | "all ten games" | Show minus drop, team average, +1 s: same sign in 10 of 10 |
-| "a foot and a half" | Screener at +1 s against a show: +1.54 ft |
-| "two feet" | Most open teammate at +1 s against a show: +1.97 ft |
-| "nearly as free as when he started" | Handler at +2 s against a show: −0.22 ft (range −0.65 to +0.24) |
-| "nothing beyond six feet" | Team average at +1 s, defender deeper than 6 ft: +0.05 ft (range −0.16 to +0.20) |
+| "ten feet closer" / "six" | Handler's distance to the hoop, from the screen to +2 s: −9.9 ft against a drop, −6.2 ft against a show (gap 3.7, range 2.6 to 4.8, 10 of 10 games) |
+| "one in four drops" / "one in seven shows" | Handler in the paint within 3 s: 26.8% of drops, 13.8% of shows (gap 13 points, range 8 to 18, 10 of 10 games) |
+| "the further the handler gets" | Handler's progress from the screen to +2 s by defender depth: −2.7 ft above the screen, −5.6 ft at 0–3 ft, −8.2 ft at 3–6 ft, −10.8 ft beyond 6 ft |
 | "about forty percent more" | Season points per pick, screener: 0.306 against a show, 0.217 against a drop (+41%) |
 | "fifteen hundred ball screens" | 1,520 picks |
 | "under a minute" | About 16 seconds on a laptop, plus the one-time data download |
-| "a typical one" | `pick-114234-4-121`: the median-gap pick of the 162 fourth-quarter picks with the margin within 6, chosen by a rule fixed before any menu was seen |
-| "about point eight" | Robinson + Stevenson (used): 0.798 points per direct pick |
-| "point nine" | Yusta + Robinson (best): 0.897 |
-| "inside the uncertainty" | Gap 0.099 is inside the 95% interval of the difference |
 | "four of every five" | 80.4% of 1,299 picks; 75.3% (775 of 1,029) leaving out picks where the pair used was the best |
 
 Wording notes:

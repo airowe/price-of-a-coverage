@@ -10,6 +10,7 @@ import pandas as pd
 
 from coverage_price import report
 from coverage_price.constants import BASELINE_OFFSET, MAX_PRED_ERROR_FT
+from coverage_price.containment import CONTAINMENT_SKIPS, handler_progress
 from coverage_price.depth import SKIP_REASONS, screener_defender_depth
 from coverage_price.freezes import game_freezes, gaps, menus_for, summarise_menus, worked_moment
 from coverage_price.loader import (
@@ -78,6 +79,7 @@ def reproduce(data_dir: Path, out: Path, max_pred_error: float, quick: bool) -> 
             (max_pred_error, b) for b in report.SENSITIVITY_BASELINES if b != BASELINE_OFFSET
         ]
     spaces, depths, by_setting, freezes = [], [], {s: [] for s in settings}, []
+    progress, progress_skipped = [], dict.fromkeys(CONTAINMENT_SKIPS, 0)
     action_counts: dict[str, int] = {}
     depth_skipped = dict.fromkeys(SKIP_REASONS, 0)
     try:
@@ -92,6 +94,12 @@ def reproduce(data_dir: Path, out: Path, max_pred_error: float, quick: bool) -> 
                 actions[actions.kind == "pick"], frames, max_pred_error
             )
             depths.append(depth)
+            contained, not_contained = handler_progress(
+                actions, frames, max_pred_error=max_pred_error
+            )
+            progress.append(contained)
+            for reason, n in not_contained.items():
+                progress_skipped[reason] += n
             eligible = spaces[-1]
             eligible = eligible[
                 (eligible.kind == "pick") & (eligible.offset == 0) & (eligible.role == "team_mean")
@@ -115,7 +123,10 @@ def reproduce(data_dir: Path, out: Path, max_pred_error: float, quick: bool) -> 
         n_boot=effort["n_boot"],
     )
     prices = price_by_coverage(pd.read_csv(data_dir / PICKS_AGGREGATE))
-    tables = report.build_tables(space, depth, prices, sensitivity, **effort)
+    containment = pd.concat(progress, ignore_index=True)
+    tables = report.build_tables(
+        space, depth, prices, sensitivity, **effort, containment=containment
+    )
 
     (out / "tables").mkdir(parents=True, exist_ok=True)
     for name, table in tables.items():
@@ -137,6 +148,8 @@ def reproduce(data_dir: Path, out: Path, max_pred_error: float, quick: bool) -> 
         },
         "depth_measured": len(depth),
         "depth_skipped": depth_skipped,
+        "containment_measured": int(containment.action_id.nunique()),
+        "containment_skipped": progress_skipped,
         "resamples": effort,
     }
     menus, other_calls = _other_calls(

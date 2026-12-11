@@ -13,7 +13,13 @@ from matplotlib import animation, patches  # noqa: E402
 from matplotlib.collections import LineCollection  # noqa: E402
 
 from coverage_price.actions import collect_actions  # noqa: E402
-from coverage_price.constants import FPS, HOOP_XY  # noqa: E402
+from coverage_price.constants import (  # noqa: E402
+    BASELINE_X,
+    FPS,
+    HOOP_XY,
+    KEY_HALF_WIDTH,
+    KEY_LENGTH,
+)
 from coverage_price.depth import x_sign  # noqa: E402
 from coverage_price.loader import load_events, load_game, read_ball, read_frames  # noqa: E402
 
@@ -27,8 +33,7 @@ _DEFENDERS = ("screener_defender", "defence")
 _LINK_STYLE = {"color": "#9ca3af", "lw": 1.4, "ls": (0, (3, 2))}
 BALL_ID = -1
 # FIBA half court in feet: 28 m x 15 m court, 4.9 m x 5.8 m key, 6.75 m arc, 0.9 m corners.
-BASELINE_X, HALF_WIDTH = -45.93, 24.61
-KEY_HALF_WIDTH, KEY_LENGTH = 8.04, 19.03
+HALF_WIDTH = 24.61
 ARC_RADIUS, CORNER_Y = 22.15, 21.65
 _STYLE = {  # role -> (colour, size, label)
     "handler": ("#c2410c", 150, "Ball handler"),
